@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"mynode/pkg/algorithm/crypto_tool"
 	"mynode/pkg/common"
-	"mynode/pkg/logger"
 	"mynode/pkg/transmission"
 	"sync"
 )
@@ -13,8 +12,6 @@ import (
 type Node struct {
 	Send_ch    chan common.Message
 	Receive_ch chan common.Message
-
-	Log_ch chan logger.Log
 
 	port      string
 	NumNodes  int
@@ -126,7 +123,6 @@ func NewNode(port string, numNodes int, numClient int, me string) (*Node, error)
 	n := &Node{
 		Send_ch:    make(chan common.Message),
 		Receive_ch: make(chan common.Message, common.Max_buffer),
-		Log_ch:     make(chan logger.Log, common.Max_buffer),
 
 		port:          port,
 		NumNodes:      numNodes,
@@ -151,9 +147,7 @@ func NewNode(port string, numNodes int, numClient int, me string) (*Node, error)
 	n.State.Last_checkpoint = 0
 	n.State.Checkpoint_list = []common.Message{}
 
-	go logger.Logger(n.Log_ch, "/var/log/"+me+".log", logger.Performance)
-
-	go transmission.Transmission_control(n.Send_ch, n.Receive_ch, n.Log_ch, n.port)
+	go transmission.Transmission_control(n.Send_ch, n.Receive_ch, n.port)
 
 	return n, nil
 }

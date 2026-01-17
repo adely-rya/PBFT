@@ -5,7 +5,6 @@ import (
 	"log"
 	"mynode/pkg/algorithm/crypto_tool"
 	"mynode/pkg/common"
-	"mynode/pkg/logger"
 	"mynode/pkg/node"
 	"slices"
 	"time"
@@ -24,7 +23,6 @@ func Pbft_node(n *node.Node) {
 	Onum := 0
 
 	for {
-		log.Printf("[PBFT-NODE]view = %d  leader is %s \n", n.State.View, n.State.LeaderNode)
 
 		if n.State.Role == node.Leader {
 			leader(n, Onum)
@@ -140,7 +138,6 @@ func follower(n *node.Node) {
 }
 
 func viewchange(n *node.Node) error {
-	logger.STRLogset(n.Log_ch, "viewchange function")
 	var msg common.Message
 	msg.Header.From = n.Me
 	msg.Header.To = "BC"
@@ -175,7 +172,6 @@ func viewchange(n *node.Node) error {
 
 	msg.Header.Signature = sig
 	n.Send(msg)
-	logger.STRLogset(n.Log_ch, "send viewchange")
 
 	n.State.ViewChange_list = append(n.State.ViewChange_list, msg)
 
@@ -183,7 +179,6 @@ func viewchange(n *node.Node) error {
 }
 
 func newview(n *node.Node) (error, int) {
-	logger.STRLogset(n.Log_ch, "newview function")
 
 	n.State.View += 1
 	leadernum := n.State.View%uint64(n.NumNodes) + 1
@@ -191,7 +186,6 @@ func newview(n *node.Node) (error, int) {
 
 	if n.State.LeaderNode == n.Me {
 		n.State.Role = node.Leader
-		log.Println("leader is me~!")
 		n.State.ViewChange_list = []common.Message{}
 
 		var viewchangemsg common.Message
@@ -203,11 +197,9 @@ func newview(n *node.Node) (error, int) {
 				n.State.ViewChange_list = append(n.State.ViewChange_list, viewchangemsg)
 			}
 		}
-		logger.STRLogset(n.Log_ch, "collect view change message")
 
 		mins := get_latest_checkpoint(n, n.State.ViewChange_list)
 		maxs := get_max_seqnum(n.State.ViewChange_list)
-		log.Println(mins, maxs)
 
 		var msg common.Message
 		msg.Header.From = n.Me
@@ -250,7 +242,6 @@ func newview(n *node.Node) (error, int) {
 		if err != nil {
 			return fmt.Errorf("Validate NewView message Error:%w", err), 0
 		}
-		logger.STRLogset(n.Log_ch, "collect view change message")
 
 		if !verify_O(n, newview) {
 			return fmt.Errorf("Validate NewView's O message Error:%w", err), 0

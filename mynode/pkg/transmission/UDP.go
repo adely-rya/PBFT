@@ -8,11 +8,10 @@ import (
 	"log"
 	"math/rand"
 	"mynode/pkg/common"
-	"mynode/pkg/logger"
 	"net"
 )
 
-func Transmission_control(send_qee <-chan common.Message, receive_qee chan<- common.Message, log_qee chan<- logger.Log, PORT string) {
+func Transmission_control(send_qee <-chan common.Message, receive_qee chan<- common.Message, PORT string) {
 
 	laddr, err := net.ResolveUDPAddr("udp4", ":"+PORT)
 	if err != nil {
@@ -39,13 +38,13 @@ func Transmission_control(send_qee <-chan common.Message, receive_qee chan<- com
 	gob.Register(&common.ViewChange{})
 	gob.Register(&common.NewView{})
 
-	go send_UDP(send_qee, send_conn, log_qee)
-	go recive_UDP(receive_qee, listen_conn, log_qee)
+	go send_UDP(send_qee, send_conn)
+	go recive_UDP(receive_qee, listen_conn)
 
 	select {}
 }
 
-func send_UDP(send_qee <-chan common.Message, conn *net.UDPConn, log_qee chan<- logger.Log) {
+func send_UDP(send_qee <-chan common.Message, conn *net.UDPConn) {
 	var msgID uint32
 	var chunkIdx uint16
 	var totalChunks uint16
@@ -107,11 +106,10 @@ func send_UDP(send_qee <-chan common.Message, conn *net.UDPConn, log_qee chan<- 
 
 		}
 
-		logger.MSLogset(log_qee, send_content, logger.Send)
 	}
 }
 
-func recive_UDP(receive_qee chan<- common.Message, conn net.PacketConn, log_qee chan<- logger.Log) {
+func recive_UDP(receive_qee chan<- common.Message, conn net.PacketConn) {
 	buffer := make([]byte, 65535)
 
 	pendingChunks := make(map[uint32]map[uint16][]byte)
@@ -172,7 +170,6 @@ func recive_UDP(receive_qee chan<- common.Message, conn net.PacketConn, log_qee 
 		}
 
 		receive_qee <- msg
-		logger.MSLogset(log_qee, msg, logger.Receive)
 	}
 }
 
